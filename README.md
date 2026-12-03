@@ -23,3 +23,14 @@ Fabric · Minecraft 26.2 · Java 25 · MIT · `0.1.0-SNAPSHOT`，尚未发布正
 接入文档唯一来源为 [docs/wiki](docs/wiki/Home.md)：[安装与构建](docs/wiki/Getting-Started.md) · [操作与兼容范围](docs/wiki/Interaction.md) · [规则与接入点](docs/wiki/Protocol.md) · [验证记录](docs/wiki/Validation.md)。
 
 依赖 [Inventory UI Framework](https://github.com/Kizunad/Kizuna-Inventory-UI-Framework)、[Backpack and Storage 3D](https://github.com/Kizunad/backpack-and-storage-3D) 与 BS3D Vanilla Addon；三者都必须安装，本附属不提供缺失依赖时的退化分支。
+
+## 构建与测试
+
+不需要维护者用的 kz 脚本。装好 JDK 25，把 [Kizuna-Meridian-Mod-Framework](https://github.com/Kizunad/Kizuna-Meridian-Mod-Framework) 和本仓克隆到同一个目录，在本仓目录运行：
+
+```sh
+python3 ../Kizuna-Meridian-Mod-Framework/scripts/siblings.py
+./gradlew test
+```
+
+`siblings.py` 克隆缺的兄弟仓，并编好编译时要读的别的仓 JAR。GameTest、客户端验收和提 PR 的约定见[参与开发](https://github.com/Kizunad/Kizuna-Meridian-Mod-Framework/blob/main/CONTRIBUTING.md)。

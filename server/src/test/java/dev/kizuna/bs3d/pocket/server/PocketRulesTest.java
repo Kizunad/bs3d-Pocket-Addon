@@ -168,6 +168,21 @@ class PocketRulesTest {
         assertTrue(player.overlays.isEmpty());
     }
 
+    @Test
+    void creativeMigrationKeepsWhatPocketsCannotHold() throws ReflectiveOperationException {
+        // 创造模式下原版 add 只放进一部分时会把剩下的清零；迁出的物品放不下的部分必须掉在脚边，不能凭空消失。
+        var player = TestPlayer.create();
+        player.getAbilities().instabuild = true;
+        var inventory = player.getInventory();
+        fillAvailable(inventory, Items.STONE);
+        inventory.setItem(0, new ItemStack(Items.DIAMOND, FULL_STACK - 4));
+        var migrated = new ItemStack(Items.DIAMOND, 10);
+        // 口袋只剩 4 个空位；剩下的 6 个必须留在手里交给随身容器或掉落，不能被清零。
+        PocketMigration.fillPockets(inventory, migrated);
+        assertEquals(FULL_STACK, inventory.getItem(0).getCount());
+        assertEquals(6, migrated.getCount());
+    }
+
     private static void fillAvailable(Inventory inventory, Item item) {
         for (int slot = 0; slot < PocketSlots.AVAILABLE_SLOTS; slot++) {
             inventory.setItem(slot, new ItemStack(item, FULL_STACK));

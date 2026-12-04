@@ -6,7 +6,8 @@
     "InventoryScreenMixin",
     "EffectsInInventoryMixin",
     "CreativeInventoryScreenMixin",
-    "ContainerScreenAccess"
+    "ContainerScreenAccess",
+    "ImageButtonAccess"
   ],
   "injectors": {
     "defaultRequire": 1

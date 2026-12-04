@@ -49,10 +49,7 @@ public final class PocketMigration {
 
     private static int relocate(ServerPlayer player, ItemStack stack) {
         // 依次放入口袋、随身容器，剩余数量掉在脚边并返回。
-        var inventory = player.getInventory();
-        if (hasRoom(inventory, stack)) {
-            inventory.add(stack);
-        }
+        fillPockets(player.getInventory(), stack);
         if (stack.isEmpty() || storeCarried(player, stack)) {
             return 0;
         }
@@ -61,13 +58,27 @@ public final class PocketMigration {
         return dropped;
     }
 
-    private static boolean hasRoom(Inventory inventory, ItemStack stack) {
-        // 原版创造模式在一件都放不下时会清空物品，先确认存在空间再插入。
-        return inventory.getSlotWithRemainingSpace(stack) >= 0 || inventory.getFreeSlot() >= 0;
+    static void fillPockets(Inventory inventory, ItemStack stack) {
+        // 逐格并入同类栈、再占空格，放不下的留在 stack 里。不用原版 add：创造模式下它只放进一部分时
+        // 会把剩下的直接清零，迁出的物品就凭空少了。
+        while (!stack.isEmpty()) {
+            int slot = inventory.getSlotWithRemainingSpace(stack);
+            if (slot >= 0) {
+                ItemStack target = inventory.getItem(slot);
+                int room = target.getMaxStackSize() - target.getCount();
+                target.grow(stack.split(room).getCount());
+                continue;
+            }
+            slot = inventory.getFreeSlot();
+            if (slot < 0) {
+                return;
+            }
+            inventory.setItem(slot, stack.split(stack.getMaxStackSize()));
+        }
     }
 
     private static boolean storeCarried(ServerPlayer player, ItemStack stack) {
-        // 复用 BS3D 容量与嵌套验证；磁盘失败时物品仍在手中，随后安全掉落。
+        // 复用 BS3D 容量与嵌套验证；BS3D 只改内存、随原版保存落盘，不再每个栈写一次文件。失败时物品仍在手中，随后安全掉落。
         try {
             return InventoryAccess.tryStoreCarried(player, stack);
         } catch (IOException failure) {

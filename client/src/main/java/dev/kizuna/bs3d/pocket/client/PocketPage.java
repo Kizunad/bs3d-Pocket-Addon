@@ -7,6 +7,8 @@ import dev.kizuna.bs3d.pocket.client.TextureSlices.Slice;
 import dev.kizuna.bs3d.vanilla.client.PlayerInventoryRows;
 import dev.kizuna.bs3d.vanilla.client.PlayerInventoryView;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -56,6 +58,14 @@ public final class PocketPage {
 
     private PocketPage() {
         // 库存、合成结果与装备校验仍由原版 AbstractContainerMenu 持有。
+    }
+
+    /**
+     * 从页面子控件里认出配方书按钮：按它的图集认，而不是按「唯一一个图片按钮」。
+     * 别的模组也往 E 页加图片按钮时照样认得出；认不出（被别的模组拿掉）就不摆放，不让客户端崩溃。
+     */
+    public static <T> Optional<T> recipeButton(List<T> imageButtons, Predicate<T> usesRecipeSprites) {
+        return imageButtons.stream().filter(usesRecipeSprites).findFirst();
     }
 
     public static void arrangeCompact(InventoryMenu handler, PocketLayout layout) {

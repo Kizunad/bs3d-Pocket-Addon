@@ -40,16 +40,15 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
     @Inject(method = "init", at = @At("TAIL"))
     private void bs3dPocket$init(CallbackInfo callback) {
         // 创造模式分支直接换成创造页、不经过这里；只有真正初始化的 E 页才排版。
-        // 26.2 的配方书按钮由父类私有方法加入，没有可截取的调用点；此时 Fabric 的初始化事件尚未触发，
-        // 页面上只有这一个图片按钮，保留引用以便两种布局各自摆放。
+        // 26.2 的配方书按钮由父类私有方法加入，没有可截取的调用点；别的模组也可能往 E 页加图片按钮，
+        // 所以按配方书图集认出它，保留引用以便两种布局各自摆放；认不出时不摆放。
         var buttons = children().stream()
                 .filter(ImageButton.class::isInstance)
                 .map(ImageButton.class::cast)
                 .toList();
-        if (buttons.size() != 1) {
-            throw new IllegalStateException("E 页应只有配方书一个图片按钮，实际 " + buttons.size() + " 个");
-        }
-        bs3dPocket$recipeButton = buttons.getFirst();
+        bs3dPocket$recipeButton = PocketPage.recipeButton(buttons,
+                button -> ((ImageButtonAccess) button).bs3dPocket$sprites() == RecipeBookComponent.RECIPE_BUTTON_SPRITES)
+                .orElse(null);
         // 首帧之前到达的鼠标事件同样按当前布局命中。
         bs3dPocket$arrange();
     }
@@ -91,7 +90,7 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
         topPos = menu.y();
         ((ContainerScreenAccess) (Object) this).bs3dPocket$setImageHeight(menu.height());
         PocketPage.arrangeCompact(this.menu, layout);
-        bs3dPocket$recipeButton.setPosition(button.x(), button.y());
+        bs3dPocket$placeRecipeButton(button.x(), button.y());
     }
 
     @Unique
@@ -102,7 +101,15 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
         leftPos = recipeBook.updateScreenPosition(width, imageWidth);
         topPos = (height - imageHeight) / 2;
         PocketPage.arrangeFallback(menu);
-        bs3dPocket$recipeButton.setPosition(leftPos + BS3D_POCKET_BUTTON_X_PIXELS, topPos + BS3D_POCKET_BUTTON_Y_PIXELS);
+        bs3dPocket$placeRecipeButton(leftPos + BS3D_POCKET_BUTTON_X_PIXELS, topPos + BS3D_POCKET_BUTTON_Y_PIXELS);
+    }
+
+    @Unique
+    private void bs3dPocket$placeRecipeButton(int x, int y) {
+        // 配方书按钮被别的模组拿掉时没有可摆放的按钮。
+        if (bs3dPocket$recipeButton != null) {
+            bs3dPocket$recipeButton.setPosition(x, y);
+        }
     }
 
     @Redirect(method = "extractBackground", at = @At(value = "INVOKE",

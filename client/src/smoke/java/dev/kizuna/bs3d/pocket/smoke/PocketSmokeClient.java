@@ -190,6 +190,8 @@ public final class PocketSmokeClient implements ClientModInitializer {
             return;
         }
         SmokeInput.require(integrated == client.isLocalServer(), "运行模式错误");
+        // 这套验收的拖放对着手动内景做；简化视图在 E 页末尾单独看一步。
+        volume.bagView(dev.kizuna.backpack3d.client.BagView.VOLUME);
         String bag = volume.state().getContainersList().stream()
                 .filter(Container::getWorn)
                 .findFirst()

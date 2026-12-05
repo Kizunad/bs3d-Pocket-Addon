@@ -72,6 +72,13 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
     }
 
     @Unique
+    private PocketLayout bs3dPocket$layout() {
+        // 右侧画随身容器栏还是手动内景由 Vanilla-Addon 的面板按玩家的视图选择决定，合成面板跟着让位置。
+        var panel = stationPanel();
+        return PocketLayout.calculate(width, height, panel != null && panel.simplePreferred());
+    }
+
+    @Unique
     private void bs3dPocket$arrange() {
         if (bs3dPocket$compact()) {
             bs3dPocket$arrangeCompact();
@@ -83,7 +90,7 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
     @Unique
     private void bs3dPocket$arrangeCompact() {
         // 原版背景原点移到底部菜单，槽位坐标、悬停与点击边界随之一致。
-        var layout = PocketLayout.calculate(width, height);
+        var layout = bs3dPocket$layout();
         var menu = layout.menu();
         var button = layout.recipeButton();
         leftPos = menu.x();
@@ -119,7 +126,7 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
                                        int textureWidth, int textureHeight) {
         // 原版暗幕照常；紧凑页拼接底部菜单与合成面板，退回布局只裁掉被移除的两行。
         if (bs3dPocket$compact()) {
-            var layout = PocketLayout.calculate(width, height);
+            var layout = bs3dPocket$layout();
             PocketPage.drawCompact(context, layout, title, stationPanel().interiorOpen());
         } else {
             PocketPage.drawFallback(context, texture, left, top);
@@ -152,14 +159,14 @@ public abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<Inve
             return super.hasClickedOutside(mouseX, mouseY, left, top);
         }
         boolean craftingShown = !stationPanel().interiorOpen();
-        var layout = PocketLayout.calculate(width, height);
+        var layout = bs3dPocket$layout();
         return !layout.inside(mouseX, mouseY, craftingShown);
     }
 
     @Override
     public StationLayout stationLayout() {
         // 场景仍由 Vanilla-Addon 绘制与交互；退回布局时面板整体停用，不再读取该区域。
-        return PocketLayout.calculate(width, height).scenes();
+        return bs3dPocket$layout().scenes();
     }
 
     @Override

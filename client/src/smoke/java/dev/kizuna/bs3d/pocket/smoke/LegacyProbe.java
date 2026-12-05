@@ -1,6 +1,8 @@
 package dev.kizuna.bs3d.pocket.smoke;
 
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Container;
 import dev.kizuna.bs3d.pocket.api.PocketSlots;
+import dev.kizuna.bs3d.vanilla.client.VanillaClient;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -76,6 +78,8 @@ final class LegacyProbe {
             default -> throw new IllegalStateException("未知死亡验收步骤");
         };
         if (done) {
+            // 每过一步记一行，超时的时候能从日志看出停在哪一步。
+            System.out.println("POCKET_SMOKE_DEATH step " + deathStep + " done");
             deathStep++;
             ticks = 0;
         }
@@ -83,7 +87,7 @@ final class LegacyProbe {
     }
 
     private boolean kill(Minecraft client) {
-        // 记录库存与地面合计；随身容器按 bs3d 规则死亡保留，不计入掉落。
+        // 记录库存与地面合计；随身容器由 bs3d 整件落成地面背包，不算进掉落物。
         var inventory = SmokeStacks.inventory(client.player.getInventory());
         beforeDeath = SmokeStacks.sum(inventory, SmokeStacks.ground(client));
         carriedBeforeDeath = SmokeStacks.carried(Items.COBBLESTONE);
@@ -130,13 +134,24 @@ final class LegacyProbe {
     }
 
     private boolean respawned(Minecraft client) {
-        // 重生后旧槽仍为空，随身灵草囊与其中的鹅卵石原样保留。
+        // 重生后旧槽仍为空。keepInventory 关着时，BS3D 把身上的容器整件落成地面背包（BS3D 1b4bc3d，12-03），
+        // 所以重生后身上不该再有容器；灵草囊连同里面的鹅卵石留在死亡点。
         if (!client.player.isAlive() || client.gui.screen() instanceof DeathScreen) {
             return false;
         }
-        if (SmokeStacks.carried(Items.COBBLESTONE) != carriedBeforeDeath) {
+        var state = VanillaClient.instance().volume().state();
+        long worn = state.getContainersList().stream().filter(Container::getWorn).count();
+        if (worn != 0) {
+            if (ticks++ % 100 == 0) {
+                System.out.println("POCKET_SMOKE_DEATH 重生后身上还有 " + worn + " 件容器，等快照");
+            }
             return false;
         }
+        System.out.println(
+                "POCKET_SMOKE_DEATH 重生后身上没有容器；快照里附近容器的鹅卵石 "
+                        + SmokeStacks.carried(Items.COBBLESTONE)
+                        + "，死亡前随身 "
+                        + carriedBeforeDeath);
         SmokeInput.require(SmokeStacks.removedEmpty(client.player.getInventory()), "重生后旧槽位持有物品");
         return true;
     }

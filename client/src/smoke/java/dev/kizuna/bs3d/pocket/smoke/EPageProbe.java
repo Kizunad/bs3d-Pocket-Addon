@@ -1,5 +1,6 @@
 package dev.kizuna.bs3d.pocket.smoke;
 
+import dev.kizuna.backpack3d.client.BagView;
 import dev.kizuna.backpack3d.client.WornPreview;
 import dev.kizuna.bs3d.vanilla.client.StationHost;
 import dev.kizuna.bs3d.vanilla.client.VanillaClient;
@@ -16,7 +17,7 @@ import net.minecraft.world.item.Items;
 /** 玩家 E 页的四条真实输入链路：内景到快捷栏、快捷栏到手、模型盔甲到口袋、2×2 产物到口袋。 */
 final class EPageProbe {
     private static final int SETTLE_TICKS = 20;
-    private static final int LAST_STEP = 9;
+    private static final int LAST_STEP = 11;
     private static final int LOG_SLOT = 2;
     private static final int HELMET_TARGET = InventoryMenu.INV_SLOT_START;
     private static final int PLANKS_TARGET = InventoryMenu.INV_SLOT_START + 1;
@@ -58,7 +59,9 @@ final class EPageProbe {
             case 6 -> closeBag(client, screen);
             case 7 -> fillGrid(screen);
             case 8 -> craft(screen);
-            case 9 -> finish(client, screen);
+            case 9 -> crafted(client, screen);
+            case 10 -> simpleView(client, screen);
+            case 11 -> finish(client, screen);
             default -> throw new IllegalStateException("未知 E 页验收步骤");
         };
     }
@@ -176,7 +179,7 @@ final class EPageProbe {
     }
 
     private boolean fillGrid(AbstractContainerScreen<?> screen) {
-        // 内景关闭后合成格重新可见，原木从快捷栏拖进 2×2 第一格。
+        // 内景关闭后合成格重新可见，原木从快捷栏点起、再点进 2×2 第一格（格子之间照原版：点起、点放）。
         if (SmokeInput.panel(screen).interiorOpen()) {
             return false;
         }
@@ -184,12 +187,12 @@ final class EPageProbe {
         var input = handler.getSlot(InventoryMenu.CRAFT_SLOT_START);
         SmokeInput.require(PageChecks.shown(screen, input), "内景关闭后合成格没有出现");
         var source = handler.getSlot(InventoryMenu.USE_ROW_SLOT_START + LOG_SLOT);
-        SmokeInput.drag(screen, SmokeInput.slotPoint(screen, source), SmokeInput.slotPoint(screen, input));
+        SmokeInput.carry(screen, SmokeInput.slotPoint(screen, source), SmokeInput.slotPoint(screen, input));
         return true;
     }
 
     private boolean craft(AbstractContainerScreen<?> screen) {
-        // 链路四：服务端算出木板后，把产物拖进口袋行第二格。
+        // 链路四：服务端算出木板后，点起产物，再点进口袋行第二格。
         var handler = screen.getMenu();
         if (!holds(handler.getSlot(InventoryMenu.CRAFT_SLOT_START).getItem(),
                 Items.OAK_LOG, PocketFixture.LOG_COUNT)) {
@@ -200,12 +203,12 @@ final class EPageProbe {
             return false;
         }
         var target = handler.getSlot(PLANKS_TARGET);
-        SmokeInput.drag(screen, SmokeInput.slotPoint(screen, result), SmokeInput.slotPoint(screen, target));
+        SmokeInput.carry(screen, SmokeInput.slotPoint(screen, result), SmokeInput.slotPoint(screen, target));
         return true;
     }
 
-    private boolean finish(Minecraft client, AbstractContainerScreen<?> screen) {
-        // 产物到达且只扣一块原木后截图，按物品栏键关闭页面。
+    private boolean crafted(Minecraft client, AbstractContainerScreen<?> screen) {
+        // 产物到达且只扣一块原木后截图；随后把右侧换成简化视图的随身容器栏。
         if (!holds(client.player.getInventory().getItem(PLANKS_TARGET), Items.OAK_PLANKS, PLANKS_PER_LOG)) {
             return false;
         }
@@ -214,6 +217,31 @@ final class EPageProbe {
         if (!evidence.captured(client, "pocket-craft-to-pocket.png")) {
             return false;
         }
+        VanillaClient.instance().volume().bagView(BagView.SIMPLE);
+        return true;
+    }
+
+    private boolean simpleView(Minecraft client, AbstractContainerScreen<?> screen) {
+        // 简化视图：栏贴右侧区域左上角，2×2 合成排在栏右边，格子仍可见可点。
+        if (ticks < SETTLE_TICKS) {
+            return false;
+        }
+        SmokeInput.require(SmokeInput.panel(screen).simpleShown(), "简化视图下 E 页右侧没有画随身容器栏");
+        PageChecks.simplePage(screen);
+        if (!evidence.captured(client, "pocket-simple-e-page.png")) {
+            return false;
+        }
+        // 后面的工作站验收仍对着手动内景做。
+        VanillaClient.instance().volume().bagView(BagView.VOLUME);
+        return true;
+    }
+
+    private boolean finish(Minecraft client, AbstractContainerScreen<?> screen) {
+        // 换回手动内景后按物品栏键关闭页面。
+        if (ticks < SETTLE_TICKS) {
+            return false;
+        }
+        SmokeInput.require(!SmokeInput.panel(screen).simpleShown(), "换回完整视图后随身容器栏还在");
         SmokeInput.closeWithKey(screen, client.options.keyInventory);
         return true;
     }

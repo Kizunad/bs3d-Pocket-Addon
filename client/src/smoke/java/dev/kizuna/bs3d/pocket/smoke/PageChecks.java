@@ -51,6 +51,24 @@ final class PageChecks {
         requireHotbarBelow(screen, inventory);
     }
 
+    static void simplePage(AbstractContainerScreen<?> screen) {
+        // 随身容器栏和 2×2 合成并排在右侧区域里，互不相压；底部口袋行和快捷栏不动。
+        var layout = PocketLayout.calculate(screen.width, screen.height, true /* simple */);
+        var panel = layout.scenes().simple();
+        var host = (StationHost) screen;
+        SmokeInput.require(layout.scenes().simpleAvailable(), "E 页右侧放不下随身容器栏");
+        SmokeInput.require(host.stationLayout().simple().equals(panel), "页面给栏的位置和排版算的不一致");
+        SmokeInput.require(panel.right() <= layout.crafting().x(), "合成面板没有排在随身容器栏右边");
+        var inventory = Minecraft.getInstance().player.getInventory();
+        for (Slot slot : screen.getMenu().slots) {
+            if (slot.container != inventory) {
+                requireInside(screen, slot, layout.crafting(), "简化视图下合成格没有跟着合成面板挪到栏右边");
+            } else if (slot.getContainerSlot() < PocketSlots.AVAILABLE_SLOTS) {
+                requireInside(screen, slot, layout.menu(), "口袋行或快捷栏没有显示在底部");
+            }
+        }
+    }
+
     static void chestPage(AbstractContainerScreen<?> screen) {
         // 已适配工作站的玩家区只剩口袋行，快捷栏紧贴其下。
         SmokeInput.require(PlayerInventoryRows.visibleRows() == PocketSlots.VISIBLE_MAIN_ROWS, "玩家区行数没有登记");

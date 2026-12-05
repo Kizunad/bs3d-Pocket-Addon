@@ -58,6 +58,12 @@ final class SmokeInput {
         screen.mouseReleased(leftButton(target));
     }
 
+    static void carry(AbstractContainerScreen<?> screen, int[] source, int[] target) {
+        // 格子到格子：原版格子上的手势归原版，按住拖过去松开不会放下，要点起、再点放。
+        click(screen, source);
+        click(screen, target);
+    }
+
     private static MouseButtonEvent leftButton(int[] point) {
         return new MouseButtonEvent(point[0], point[1], new MouseButtonInfo(0 /* 左键 */, 0 /* 无修饰键 */));
     }

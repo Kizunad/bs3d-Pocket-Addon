@@ -45,6 +45,38 @@ class PocketLayoutTest {
     }
 
     @Test
+    void simpleColumnTakesLeftOfInteriorAndCraftingMovesBesideIt() {
+        var layout = PocketLayout.calculate(640, 360, true /* simple */);
+        var interior = layout.scenes().interior();
+        var panel = layout.scenes().simple();
+        var crafting = layout.crafting();
+        assertTrue(layout.scenes().simpleAvailable());
+        assertEquals(new Rect(interior.x(), interior.y(), 176, 166), panel);
+        assertTrue(crafting.x() >= panel.right() + StationLayout.MARGIN_PIXELS);
+        assertTrue(crafting.right() <= interior.right());
+        assertEquals(panel.y(), crafting.y());
+        // 手动内景时合成仍在右侧正中，栏的位置照样算得出来（换视图的按钮要看它）。
+        var volume = PocketLayout.calculate(640, 360);
+        assertEquals(panel, volume.scenes().simple());
+        assertEquals(interior.x() + (interior.width() - crafting.width()) / 2, volume.crafting().x());
+    }
+
+    @Test
+    void narrowWindowShrinksSimpleColumnOrDropsIt() {
+        // 427 宽：右侧 201，留出合成后栏 105 宽，够一列。
+        var narrow = PocketLayout.calculate(427, 240, true /* simple */);
+        assertTrue(narrow.scenes().simpleAvailable());
+        assertEquals(105, narrow.scenes().simple().width());
+        assertTrue(narrow.crafting().x() >= narrow.scenes().simple().right());
+        assertTrue(narrow.crafting().right() <= narrow.scenes().interior().right());
+        // 400 宽：右侧 188，栏只剩 92，不到最小宽度：不出栏，合成照手动内景时居中。
+        var tooNarrow = PocketLayout.calculate(400, 240, true /* simple */);
+        assertTrue(tooNarrow.scenes().visible());
+        assertFalse(tooNarrow.scenes().simpleAvailable());
+        assertEquals(PocketLayout.calculate(400, 240).crafting(), tooNarrow.crafting());
+    }
+
+    @Test
     void craftingPanelIsInsideOnlyWhileShown() {
         var layout = PocketLayout.calculate(640, 360);
         var crafting = layout.crafting();
